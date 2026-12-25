@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}{{ t('Neighbour e-cards') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Neighbour e-cards') }} · {{ shop.name }}</h1>
+<p class="hint">{{ t('People who work near the shop register themselves. To check a card, search its number and compare the name.') }}</p>
+<div class="card" style="padding:14px 18px">{{ t('Registration page') }}: <a href="{{ url_for('ecard_register') }}" target="_blank" id="reg-link">{{ link }}</a></div>
+<div class="grid" style="margin-top:14px">
+  <div class="stat"><div class="k">{{ t('Registered') }}</div><div class="v">{{ total }}</div></div>
+  <div class="stat"><div class="k">{{ t('Active cards') }}</div><div class="v up">{{ active }}</div></div>
+  <div class="stat"><div class="k">{{ t('New this month') }}</div><div class="v">{{ month }}</div></div>
+</div>
+<form class="toolbar" method="get" style="margin-top:14px">
+  <div><label for="q">{{ t('Card number, name, workplace or mobile') }}</label><input id="q" name="q" value="{{ q }}" type="search"></div>
+  <button>{{ t('Search') }}</button>
+  <button class="secondary" name="csv" value="1">{{ t('Download CSV') }}</button>
+</form>
+<div class="table-wrap"><table id="ecard-list">
+<tr><th>{{ t('Card no.') }}</th><th>{{ t('Name') }}</th><th>{{ t('Workplace') }}</th><th>{{ t('Mobile') }}</th><th>{{ t('Registered') }}</th><th>{{ t('Status') }}</th><th></th></tr>
+{% for r in rows %}<tr><td style="white-space:nowrap"><b>{{ r.card_no }}</b></td><td>{{ r.name }}</td><td>{{ r.workplace }}</td><td>{{ r.mobile }}</td>
+  <td style="white-space:nowrap">{{ r.created_at[:10] }}</td>
+  <td><span class="badge {{ 'green' if r.active else 'grey' }}">{{ t('Active') if r.active else t('Cancelled') }}</span></td>
+  <td style="white-space:nowrap"><a class="small" href="{{ url_for('ecard_view', token=r.token) }}" target="_blank">{{ t('open card') }}</a>
+    <form method="post" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}"><input type="hidden" name="q" value="{{ q }}">
+      · <button class="link small" name="action" value="{{ 'cancel' if r.active else 'restore' }}">{{ t('cancel card') if r.active else t('make active') }}</button>
+      {% if may_delete %}· <button class="link small down" name="action" value="delete" onclick="return confirm('Delete this registration? This cannot be undone.')">{{ t('delete') }}</button>{% endif %}</form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">{{ t('No cards found.') if q else t('Nobody has registered yet.') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

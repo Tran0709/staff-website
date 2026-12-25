@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AANDJ monthly report · {{ r.scope }} · {{ r.month }}</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#eef0f2;font:13px/1.45 'Segoe UI',system-ui,sans-serif;color:#0b0b0b}
+.bar{max-width:1000px;margin:0 auto;padding:14px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.bar form{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .bar select,.bar input{padding:7px 8px;border:1px solid #c9c7bd;border-radius:6px;font:inherit}
+.btn{display:inline-block;padding:8px 14px;border-radius:6px;background:#8a1c2b;color:#fff;text-decoration:none;font-weight:600;border:0;font:600 13px system-ui;cursor:pointer}
+.btn.alt{background:#fff;color:#8a1c2b;border:1px solid #8a1c2b} .back{color:#8a1c2b}
+.page{width:1000px;margin:0 auto 24px;background:#fcfcfb;padding:30px 34px 26px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.top .sub{font-size:11px;letter-spacing:.12em;color:#52514e;text-transform:uppercase} h1{margin:2px 0 0;font-size:26px;letter-spacing:.02em;color:#1f2d3a}
+.brand{font:800 22px system-ui;color:#8a1c2b;text-align:right} .brand span{font-weight:400;color:#52514e;margin-left:6px;font-size:16px} .brand small{display:block;font:400 11px system-ui;color:#7a7972}
+section{margin-bottom:18px} h2{margin:0 0 12px;background:#1f2d3a;color:#fff;font-size:14px;font-weight:600;letter-spacing:.14em;padding:12px 18px;border-left:6px solid #8a1c2b}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.grid-31{display:grid;grid-template-columns:3fr 1fr;gap:12px;margin-bottom:12px} .grid-11{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e1e0da;border-radius:6px;padding:14px 16px;break-inside:avoid}
+.k{font-size:10.5px;letter-spacing:.1em;color:#52514e;font-weight:600;margin-bottom:6px}
+.kpi .v{font-size:28px;font-weight:300;color:#1f2d3a;text-align:center;margin:2px 0 6px;white-space:nowrap} .v.sm{font-size:26px;font-weight:300;color:#1f2d3a}
+.spark{width:100%;height:54px;display:block;border-bottom:1px solid #e1e0da} .spark.empty{background:repeating-linear-gradient(90deg,#f3f2ee 0 6px,transparent 6px 12px)}
+.foot{display:flex;justify-content:space-between;margin-top:6px;font-size:12px} .foot small{display:block;font-size:10.5px;color:#7a7972}
+.pos{color:#0b7d0b;font-weight:600} .neg{color:#c22f2f;font-weight:600} .flat{color:#52514e;font-weight:600} .muted{color:#7a7972} .small{font-size:11.5px}
+.bigdelta{text-align:center;font-size:15px;margin:12px 0 18px}
+.donutrow{display:flex;gap:18px;align-items:center} .dn-v{font:300 22px 'Segoe UI';fill:#1f2d3a} .dn-l{font:11px 'Segoe UI';fill:#7a7972}
+table.t{border-collapse:collapse;width:100%;font-size:12.5px} .t th{text-align:left;font-weight:600;font-size:11px;color:#52514e;border-bottom:1px solid #d9d7cf;padding:5px 6px}
+.t td{padding:5px 6px;border-bottom:1px solid #f0efea} .t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .t tr.tot td{border-top:2px solid #1f2d3a;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:11.5px;color:#52514e;margin-bottom:6px} .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.chart{width:100%;height:auto} .grid{stroke:#ecebe6} .ax{font:10px 'Segoe UI';fill:#7a7972}
+.hb{display:grid;grid-template-columns:118px 1fr 150px;gap:8px;align-items:center;margin:7px 0;font-size:12px}
+.hb-t{position:relative;height:12px;background:#f0efea;border-radius:3px} .hb-f{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#1f2d3a} .hb-v{text-align:right;font-variant-numeric:tabular-nums} .hb-v small{color:#7a7972}
+.stack{display:flex;height:12px;border-radius:3px;overflow:hidden;gap:2px} .stack span{display:block}
+.ins{margin:4px 0 0 18px;padding:0} .ins li{margin:5px 0}
+.comment{border:1px dashed #c9c7bd;border-radius:6px;padding:12px;color:#7a7972;min-height:70px;font-style:italic}
+.pageno{text-align:right;font-size:11px;color:#7a7972;margin-top:8px}
+.p2{break-before:page}
+.pick{cursor:pointer;transition:opacity .15s} .pick.dim{opacity:.18} tr.pick:hover td{background:#f6f3ee} .legend .pick:hover{text-decoration:underline}
+.chip[hidden]{display:none!important}
+.xf{cursor:pointer} .xf.dim,.pick.dim{opacity:.16} .col:hover{fill:rgba(31,45,58,.06)} tr.xf:hover td{background:#f6f3ee}
+.barlab{font:600 9.5px 'Segoe UI';fill:#1f2d3a} .barlab.dimt{opacity:.25} .seglab{font:600 10px 'Segoe UI';fill:#fff;pointer-events:none}
+.filtered .kpi .spark,.filtered #ytd .foot,.filtered .bigdelta,.filtered .gm-foot{opacity:.22}
+#clear-all,#open-shop{color:#ffd9a0;background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline;padding:0} .picked .kpi .foot,.picked .kpi .spark{opacity:.22} .v.swapped{color:#8a1c2b} .chip{display:inline-flex;gap:8px;align-items:center;background:#1f2d3a;color:#fff;border-radius:999px;padding:5px 12px;font-size:12px}
+.chip a,.chip button{color:#ffd9a0;background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+.hint{font-size:11.5px;color:#7a7972;margin:-4px 0 8px}
+@media print{ .hint,.chip{display:none} }
+@media print{ body{background:#fff} .bar{display:none} .page{box-shadow:none;margin:0 auto} }
+@media (max-width: 1040px){ .page{width:auto;margin:0 0 16px;padding:18px 14px} .grid4{grid-template-columns:1fr 1fr} .grid-31,.grid-11{grid-template-columns:1fr}
+  .donutrow{flex-direction:column} .hb{grid-template-columns:96px 1fr 120px} .card{overflow-x:auto} .bar{padding:12px} h1{font-size:21px} }
+</style>
+</head>
+<body>
+{% if not pdf %}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}
+<div class="bar" style="padding-bottom:0"><div style="background:#fde7e5;color:#b3261e;padding:10px 12px;border-radius:8px;width:100%">{{ m }}</div></div>{% endfor %}{% endwith %}
+<div class="bar">
+  <a class="back" href="{{ back_url }}">← Back to AANDJ</a>
+  {% if not r.group and 'all' in choices|map(attribute=0)|list %}<span class="chip" id="filter-chip">Showing <b>{{ r.scope }}</b> only
+    <a href="{{ url_for('monthly_report', month=r.month, shop='all') }}">✕ show all shops</a></span>{% endif %}
+  <span class="chip" id="hl-chip" hidden>Filtered: <b id="hl-name"></b> <a id="open-shop" hidden href="#">open full report →</a> <button type="button" id="clear-all">✕ Clear all</button></span>
+  <form method="get" action="{{ url_for('monthly_report') }}">
+    <input type="month" name="month" value="{{ r.month }}" max="{{ max_month }}">
+    {% if choices|length > 1 %}<select name="shop">{% for value, label in choices %}<option value="{{ value }}" {{ 'selected' if value == chosen }}>{{ label }}</option>{% endfor %}</select>{% endif %}
+    <button class="btn alt">Show</button>
+    <a class="btn" id="download-pdf" href="{{ url_for('monthly_report_pdf', month=r.month, shop=chosen) }}">⬇ Download PDF</a>
+  </form>
+</div>
+{% endif %}
+
+<div class="page" id="p1">
+<header class="top"><div><div class="sub">Report for {{ r.d1.strftime('%d %b %Y') }} – {{ r.d2.strftime('%d %b %Y') }} · {{ r.scope }}</div>
+  <h1>AANDJ MONTHLY SHOP REPORT</h1></div>
+  <div class="brand">AANDJ<span>Group</span>{% if r.company %}<small>{{ r.company }}</small>{% endif %}</div></header>
+<section><h2>SALES OVERVIEW</h2>
+<div class="grid4">{% for k in r.kpis %}
+  <div class="card kpi"><div class="k">{{ k.t }}</div><div class="v" data-m="{{ k.m }}">{{ k.v }}</div>{{ k.chart }}
+  <div class="foot"><div><small>vs {{ r.prev_label }}</small><span data-dp="{{ k.m }}">{{ k.prev }}</span></div>{% if k.bud is not none %}<div style="text-align:right"><small>vs budget</small><span data-db="{{ k.m }}">{{ k.bud }}</span></div>{% endif %}</div></div>
+{% endfor %}</div>
+<div class="grid-31">
+  <div class="card"><div class="k">{{ r.mix_title }}</div>{% if not pdf %}<div class="hint">Click any colour, bar or row – the whole report filters to it</div>{% endif %}
+    <div class="donutrow"><div id="donut-box">{{ r.donut }}</div>
+      <table class="t"><thead><tr><th>{{ 'Shop' if r.group else 'Payment' }}</th><th class="n">Net sales</th><th class="n">Share</th>{% if r.group %}<th class="n">vs {{ r.prev_label }}</th>{% endif %}</tr></thead><tbody id="mix-body">
+      {% for m in r.mix_rows %}<tr class="pick" data-key="{{ m.key }}" data-name="{{ m.label }}"><td><span class="sw" style="background:{{ m.colour }}"></span>{{ m.label }}</td><td class="n">{{ r.money(m.value) }}</td>
+        <td class="n muted">{{ '%.0f'|format(m.share) }}%</td>{% if r.group %}<td class="n">{{ m.delta }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div></div>
+  <div class="card kpi"><div class="k">GROSS MARGIN</div><div class="v" data-m="gm">{{ '%.1f%%'|format(r.gross_margin) if r.gross_margin is not none else '–' }}</div>{{ r.gm_chart }}
+    {% if r.food is not none %}<div class="foot gm-foot"><div><small>Food cost · {{ r.food_shop }}</small><span class="{{ 'neg' if r.food > r.food_target else 'pos' }}">{{ '%.1f'|format(r.food) }}%</span></div>
+      <div style="text-align:right"><small>target</small><span>{{ '%.0f'|format(r.food_target) }}%</span></div></div>{% endif %}</div>
+</div>
+<div class="card" style="margin-bottom:12px"><div class="k">{{ r.daily_title }}</div>
+  <div class="legend">{% for lab, col, key in r.daily_legend %}<span class="pick" data-key="{{ key }}" data-name="{{ lab }}"><i style="background:{{ col }}"></i>{{ lab }}</span>{% endfor %}</div><div id="daily-box">{{ r.daily_chart }}</div></div>
+<div class="grid-31" id="staff-row">
+  <div class="card"><div class="k">STAFF SALARIES BY MONTH · {{ r.year }}</div>
+    <div class="hint">Salaries, CPF, commissions and bonuses booked under Staff. Payroll is posted at month-end, so the current month fills in once Finance posts it.</div>
+    <div class="legend">{% for lab, col, key in r.month_legend %}<span class="pick" data-key="{{ key }}" data-name="{{ lab }}"><i style="background:{{ col }}"></i>{{ lab }}</span>{% endfor %}</div>
+    <div id="staff-box">{{ r.staff_chart }}</div></div>
+  <div class="card kpi"><div class="k">STAFF COST</div><div class="v" data-m="staff">{{ '%.1f%%'|format(r.staff_pct) if r.staff_pct is not none else '–' }}</div><div class="muted small" style="text-align:center">of net sales</div>
+    <div class="bigdelta">{{ r.staff_delta }}</div>
+    <div class="foot"><div><small>{{ r.prev_label }}</small><span>{{ '%.1f%%'|format(r.prev_staff) if r.prev_staff else '–' }}</span></div>
+      <div style="text-align:right"><small>Staff on payroll</small><span data-m="heads">{{ r.staff_heads }}</span></div></div>
+    <div class="foot"><div><small>Monthly payroll (staff list, incl. CPF)</small><span data-m="payroll">{{ r.money(r.staff_payroll) }}</span></div></div></div>
+</div></section>
+<div class="pageno">page 1</div>
+</div>
+
+<div class="page p2" id="p2">
+<section id="ytd"><h2>YEAR TO DATE · JAN – {{ r.d2.strftime('%b %Y')|upper }}</h2>
+<div class="grid4">{% for k in r.ytd_kpis %}
+  <div class="card kpi"><div class="k">{{ k.t }}</div><div class="v" data-m="{{ k.m }}">{{ k.v }}</div>
+  <div class="foot"><div><small>vs last year</small>{{ k.prev }}</div>{% if k.bud is not none %}<div style="text-align:right"><small>vs budget{{ ' (' ~ r.bud_span ~ ')' if r.bud_span }}</small>{{ k.bud }}</div>{% endif %}</div></div>
+{% endfor %}</div>
+<div class="grid-31">
+  <div class="card"><div class="k">NET SALES BY MONTH · {{ r.year }}</div>
+    <div class="legend">{% for lab, col, key in r.month_legend %}<span class="pick" data-key="{{ key }}" data-name="{{ lab }}"><i style="background:{{ col }}"></i>{{ lab }}</span>{% endfor %}</div><div id="month-box">{{ r.month_chart }}</div>
+    {% if r.ytd_months < r.d2.month %}<div class="muted small">Months without bars have no data in the system yet.</div>{% endif %}</div>
+  <div class="card kpi"><div class="k">YEAR SO FAR</div><div class="v">{{ '%.0f%%'|format(r.ytd_margin) if r.ytd_margin is not none else '–' }}</div><div class="muted small" style="text-align:center">profit margin</div>
+    <div class="foot" style="margin-top:18px"><div><small>Sales budget{{ ' (' ~ r.bud_span ~ ')' if r.bud_span }}</small><span>{{ r.money(r.ytd_budget) }}</span></div></div>
+    <div class="foot"><div><small>Average per month</small><span>{{ r.money(r.ytd.net / r.ytd_months) if r.ytd_months else '–' }}</span></div></div></div>
+</div>
+<div class="card" style="margin-bottom:12px"><div class="k">YEAR TO DATE {{ 'BY SHOP' if r.group else '' }}</div>
+<table class="t" id="ytd-table"><tr><th>Shop</th><th class="n">Net sales</th><th class="n">Share</th><th class="n">Costs</th><th class="n">Net profit</th><th class="n">Margin</th><th class="n">Sales budget{{ ' (' ~ r.bud_span ~ ')' if r.bud_span }}</th><th class="n">vs budget</th></tr>
+{% for y in r.ytd_rows %}<tr class="pick" data-key="{{ y.key }}" data-name="{{ y.label }}"><td><span class="sw" style="background:{{ y.colour }}"></span>{{ y.label }}</td><td class="n">{{ r.money(y.net) }}</td>
+  <td class="n muted">{{ '%.0f%%'|format(y.share) }}</td><td class="n">{{ r.money(y.cost) }}</td><td class="n {{ 'neg' if y.profit < 0 }}"><b>{{ r.money(y.profit) }}</b></td>
+  <td class="n">{{ '%.0f%%'|format(y.margin) if y.margin is not none else '–' }}</td><td class="n">{{ r.money(y.budget) }}</td><td class="n">{{ y.vs_bud }}</td></tr>{% endfor %}
+{% if r.group %}<tr class="tot"><td>Group</td><td class="n">{{ r.money(r.ytd.net) }}</td><td class="n muted">100%</td><td class="n">{{ r.money(r.ytd.cost) }}</td>
+  <td class="n"><b>{{ r.money(r.ytd.profit) }}</b></td><td class="n">{{ '%.0f%%'|format(r.ytd_margin) if r.ytd_margin is not none else '–' }}</td>
+  <td class="n">{{ r.money(r.ytd_budget) }}</td><td class="n">{{ r.ytd_vs_bud }}</td></tr>{% endif %}
+</table></div>
+</section>
+<section class="p2"><h2>COSTS &amp; PROFIT</h2>
+<div class="grid4">{% for k in r.cost_kpis %}
+  <div class="card kpi"><div class="k">{{ k.t }}</div><div class="v" data-m="{{ k.m }}">{{ k.v }}</div>{{ k.chart }}
+  <div class="foot"><div><small>vs {{ r.prev_label }}</small><span data-dp="{{ k.m }}">{{ k.prev }}</span></div>{% if k.bud is not none %}<div style="text-align:right"><small>vs budget</small><span data-db="{{ k.m }}">{{ k.bud }}</span></div>{% endif %}</div></div>
+{% endfor %}</div>
+<div class="card" style="margin-bottom:12px"><div class="k">{{ 'PROFIT BY SHOP' if r.group else 'PROFIT' }}</div>
+<table class="t" id="profit-table"><tr><th>Shop</th><th class="n">Net sales</th><th class="n">Costs</th><th class="n">Net profit</th><th class="n">Margin</th><th class="n">Sales vs budget</th><th class="n">Profit vs {{ r.prev_label }}</th></tr>
+{% for p in r.profit_rows %}<tr class="pick" data-key="{{ p.key }}" data-name="{{ p.label }}"><td><span class="sw" style="background:{{ p.colour }}"></span>{{ p.label }}</td><td class="n">{{ r.money(p.net) }}</td><td class="n">{{ r.money(p.cost) }}</td>
+  <td class="n {{ 'neg' if p.profit < 0 }}"><b>{{ r.money(p.profit) }}</b></td><td class="n">{{ '%.0f%%'|format(p.margin) if p.margin is not none else '–' }}</td><td class="n">{{ p.vs_bud }}</td><td class="n">{{ p.vs_prev }}</td></tr>{% endfor %}
+{% if r.group %}<tr class="tot"><td>Group</td><td class="n">{{ r.money(r.total.net) }}</td><td class="n">{{ r.money(r.total.cost) }}</td><td class="n"><b>{{ r.money(r.total.profit) }}</b></td>
+  <td class="n">{{ '%.0f%%'|format(r.total_margin) if r.total_margin is not none else '–' }}</td><td class="n">{{ r.total_vs_bud }}</td><td class="n">{{ r.total_vs_prev }}</td></tr>{% endif %}
+</table></div>
+<div class="grid-11">
+  <div class="card"><div class="k">COSTS BY CATEGORY · ACTUAL vs BUDGET</div>
+  <table class="t"><tr><th>Category</th><th class="n">Actual</th><th class="n">Budget</th><th class="n">Variance</th><th class="n">% sales</th></tr>
+  {% for c in r.cost_rows %}<tr><td>{{ c.cat }}</td><td class="n">{{ r.money(c.actual) }}</td><td class="n">{{ r.money(c.budget) }}</td>
+    <td class="n {{ 'neg' if c.over else 'pos' }}">{{ r.money(c.var) if c.var is not none else '–' }}</td><td class="n muted">{{ '%.1f%%'|format(c.of_sales) if c.of_sales is not none else '–' }}</td></tr>{% endfor %}</table></div>
+  <div class="card"><div class="k">BUDGET USE BY CATEGORY</div><div class="muted small" style="margin-bottom:8px">bar = actual · line = budget · red = over budget</div>
+  {% for c in r.cost_rows[:8] %}<div class="hb"><div>{{ c.cat }}</div><div class="hb-t"><span class="hb-f" style="width:{{ '%.1f'|format(c.bar) }}%;background:{{ '#d03b3b' if c.over else '#2a78d6' }}"></span>
+    {% if c.budget %}<span class="tick" style="left:{{ '%.1f'|format(c.tick) }}%"></span>{% endif %}</div>
+    <div class="hb-v">{{ r.money(c.actual) }}<small> / {{ r.money(c.budget) }}</small></div></div>{% endfor %}</div>
+</div></section>
+<section><h2>KPI SCORECARD</h2>
+<div class="card"><table class="t"><tr><th>Shop</th><th style="width:30%">Status</th><th class="n">Green</th><th class="n">Amber</th><th class="n">Red</th><th>Weakest KPI</th></tr>
+{% for s in r.score_rows %}<tr class="pick" data-key="{{ s.key }}" data-name="{{ s.label }}"><td><span class="sw" style="background:{{ s.colour }}"></span>{{ s.label }}</td>
+  <td><div class="stack"><span style="width:{{ s.gw }}%;background:#0ca30c"></span><span style="width:{{ s.aw }}%;background:#fab219"></span><span style="width:{{ s.rw }}%;background:#d03b3b"></span></div></td>
+  <td class="n">✔ {{ s.g }}</td><td class="n">● {{ s.a }}</td><td class="n">✖ {{ s.r }}</td><td class="small">{{ s.weak }}</td></tr>{% endfor %}</table>
+<div class="muted small">✔ green = at or better than target · ● amber = between floor and target · ✖ red = worse than floor</div></div></section>
+<section><h2>THIS MONTH'S INSIGHTS</h2>
+<div class="grid-11"><div class="card"><div class="k">AUTOMATIC SUMMARY</div><ul class="ins" id="insights">{% for i in r.insights %}<li>{{ i }}</li>{% endfor %}</ul></div>
+<div class="card"><div class="k">GM COMMENTS</div><div class="comment">Notes for the monthly meeting.</div>
+<div class="k" style="margin-top:14px">OPEN ALERTS</div><div class="v sm">{{ r.alerts }}</div><div class="muted small">from the automatic checks: late reports, sales drops, over-budget lines</div></div></div>
+</section>
+<div class="pageno">generated {{ generated }}</div>
+</div>
+{% if not pdf %}
+<script>window.REPORT = {model: {{ r.model|tojson }}, filterShops: {{ filter_shops|tojson }},
+  reportUrl: {{ url_for('monthly_report', month=r.month)|tojson }}};</script>
+<script src="{{ url_for('static', filename='report.js') }}"></script>
+{% endif %}
+</body>
+</html>

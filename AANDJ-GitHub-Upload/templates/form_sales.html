@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% block title %}{{ t('Daily sales') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Daily sales') }} · {{ shop.name }}</h1>
+{% include "_shopdate.html" %}
+{% macro v(k, d='') %}{{ form.get(k) if form.get(k) is not none else (row[k] if row else d) }}{% endmacro %}
+<form method="post" enctype="multipart/form-data" class="card" id="sales-form">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="shop" value="{{ shop.id }}"><input type="hidden" name="date" value="{{ day.isoformat() }}">
+  {% if row %}<p class="small muted">{{ t('Submitted') }} {{ row.submitted_at.replace('T', ' ') }} – {{ t('Edit') }} (logged)</p>{% endif %}
+
+  <div class="scan" data-kind="sales" data-target="pos_photo" data-shop="{{ shop.id }}" data-date="{{ day.isoformat() }}">
+    <label class="scan-drop" for="scan-file">
+      <span class="scan-icon" aria-hidden="true">📷</span>
+      <span><b>{{ t('Scan the POS end-of-day report') }}</b><br><span class="small">{{ t('Photo, PDF or the POS export (CSV / Excel) – the figures fill in for you') }}</span></span>
+    </label>
+    <input id="scan-file" class="scan-file" type="file" accept="image/*,application/pdf,.csv,.xlsx" capture="environment">
+    <div class="scan-status" role="status"></div>
+  </div>
+
+  <div class="row">
+    <div><label for="gross">{{ t('Gross sales') }} (S$)</label><input id="gross" name="gross" inputmode="decimal" required value="{{ v('gross') }}"></div>
+    <div><label for="discounts">{{ t('Discounts') }}</label><input id="discounts" name="discounts" inputmode="decimal" value="{{ v('discounts', 0) }}"></div>
+    <div><label for="refunds">{{ t('Refunds') }}</label><input id="refunds" name="refunds" inputmode="decimal" value="{{ v('refunds', 0) }}"></div>
+  </div>
+  <div class="calc">{{ t('Net sales') }}: <b id="net">–</b></div>
+
+  <h2>{{ t('Payment modes') }}</h2>
+  <div class="row">
+    <div><label for="paynow">PayNow</label><input id="paynow" name="paynow" inputmode="decimal" value="{{ v('paynow', 0) }}"></div>
+    <div><label for="card">{{ t('Card') }}</label><input id="card" name="card" inputmode="decimal" value="{{ v('card', 0) }}"></div>
+    <div><label for="platforms">{{ t('Platforms (Grab, foodpanda, etc.)') }}</label><input id="platforms" name="platforms" inputmode="decimal" value="{{ v('platforms', 0) }}"></div>
+    <div><label for="cash">{{ t('Cash') }} <span class="tag" id="cash-auto">{{ t('auto') }}</span></label><input id="cash" name="cash" inputmode="decimal" value="{{ v('cash', '') }}" {{ 'data-touched=1' if row }}></div>
+  </div>
+  <div class="calc" id="paycheck">{{ t('Cash is worked out for you – change it only if it is wrong') }}</div>
+
+  <div class="row">
+    <div><label for="customers">{{ t('Customers') }}</label><input id="customers" name="customers" inputmode="numeric" value="{{ v('customers') }}"></div>
+    <div><label for="transactions">{{ t('Transactions') }}</label><input id="transactions" name="transactions" inputmode="numeric" value="{{ v('transactions') }}" placeholder="{{ t('same as customers') }}"></div>
+  </div>
+  <div class="calc">{{ t('Average spend') }}: <b id="avg">–</b></div>
+
+  <div class="attach {{ 'done' if row and row.pos_photo }}">
+    <label for="pos_photo">{{ t('Photo of POS end-of-day report') }} <span class="hint">({{ t('not needed if you scanned it above') }})</span></label>
+    <input id="pos_photo" name="pos_photo" type="file" accept="image/*,application/pdf,.csv,.xlsx" capture="environment" {{ '' if row else 'required' }}>
+    {% if row and row.pos_photo %}<div class="hint">{{ t('Keep current photo') }}: <a href="{{ url_for('uploads', name=row.pos_photo) }}" target="_blank">{{ t('View') }}</a></div>{% endif %}
+  </div>
+
+  <details class="more" {{ 'open' if row and (row.deposit_ref or row.notes) }}>
+    <summary>{{ t('Cash deposit and notes (optional)') }}</summary>
+    <div class="row">
+      <div><label for="cash_deposit">{{ t('Cash deposited') }}</label><input id="cash_deposit" name="cash_deposit" inputmode="decimal" value="{{ v('cash_deposit', '') }}" placeholder="{{ t('same as cash') }}"></div>
+      <div><label for="deposit_ref">{{ t('Deposit reference') }}</label><input id="deposit_ref" name="deposit_ref" value="{{ v('deposit_ref') or '' }}"></div>
+    </div>
+    <label for="notes">{{ t('Notes') }}</label><textarea id="notes" name="notes">{{ v('notes') or '' }}</textarea>
+  </details>
+  <button class="big-submit" {{ 'disabled' if locked }}>{{ t('Submit') }}</button>
+</form>
+<script src="{{ url_for('static', filename='autofill.js') }}"></script>
+<script>
+(function () {
+  const f = document.getElementById('sales-form'), num = id => parseFloat((f.elements[id].value || '0').replace(/,/g, '')) || 0;
+  const fmt = x => 'S$' + x.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const cash = f.elements.cash, tag = document.getElementById('cash-auto');
+  function calc() {
+    const net = num('gross') - num('discounts') - num('refunds');
+    const others = num('paynow') + num('card') + num('platforms');
+    if (!cash.dataset.touched || cash.value === '') { cash.value = net > 0 ? Math.max(0, net - others).toFixed(2) : ''; tag.hidden = false; delete cash.dataset.touched; }
+    else tag.hidden = true;
+    document.getElementById('net').textContent = fmt(net);
+    const paid = others + num('cash'), ok = Math.abs(paid - net) <= 1, pc = document.getElementById('paycheck');
+    pc.textContent = ok ? 'Payments ' + fmt(paid) + ' ✓ match net sales' : 'Payments ' + fmt(paid) + ' ≠ net sales (difference ' + fmt(net - paid) + ')';
+    pc.className = 'calc ' + (ok ? 'up' : 'down');
+    const c = num('customers'); document.getElementById('avg').textContent = c ? fmt(net / c) : '–';
+  }
+  // a value typed into Cash by hand is kept (this runs before the page-wide 'touched' marker, so mark it here)
+  f.addEventListener('input', e => { if (e.target === cash && cash.value !== '') cash.dataset.touched = '1'; calc(); }); calc();
+})();
+</script>
+{% endblock %}

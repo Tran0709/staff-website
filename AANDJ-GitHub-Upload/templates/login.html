@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+<div class="auth">
+  <div class="auth-hero">
+    <div class="brand"><span class="logo">A</span>AANDJ</div>
+    <div class="eyebrow">SHOP REPORTING · 5 OUTLETS</div>
+    <h1>Every shop's numbers, in one place.</h1>
+    <div class="auth-chips"><span>Daily sales by 23:00</span><span>Costs &amp; receipts</span><span>Monthly report</span></div>
+  </div>
+  <div class="login card glass">
+    <h1>Sign in</h1>
+    <p class="lead">Good to see you again. · 欢迎回来</p>
+    {% if step == '2fa' %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="step" value="2fa">
+      <label for="code">6-digit code from your authenticator app / 验证码</label>
+      <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus required>
+      <button class="big-submit">Verify →</button>
+    </form>
+    {% else %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label for="username">Username / 用户名</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+      <label for="password">Password / 密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="big-submit">Sign in / 登录 →</button>
+    </form>
+    <p class="small">New here? <a href="{{ url_for('register') }}" id="create-account">Create an account / 创建账户</a></p>
+    {% endif %}
+    <div class="auth-lang"><a href="{{ url_for('lang', code='en') }}">English</a><a href="{{ url_for('lang', code='zh') }}">中文</a></div>
+  </div>
+</div>
+{% endblock %}

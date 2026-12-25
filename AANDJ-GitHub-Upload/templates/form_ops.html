@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}{{ t('Operations') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Operations') }} · {{ shop.name }}</h1>
+{% include "_shopdate.html" %}
+{% macro v(k, d='') %}{{ row[k] if row and row[k] is not none else d }}{% endmacro %}
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="shop" value="{{ shop.id }}"><input type="hidden" name="date" value="{{ day.isoformat() }}">
+  <div class="row">
+    <div><label for="staff_on_shift">{{ t('Staff on shift') }}</label><input id="staff_on_shift" name="staff_on_shift" inputmode="numeric" required
+      value="{{ v('staff_on_shift', last.staff_on_shift if last else '') }}" class="{{ 'autofilled' if last }}"></div>
+    <div><label for="staff_hours">{{ t('Total staff hours') }}</label><input id="staff_hours" name="staff_hours" inputmode="decimal" required
+      value="{{ v('staff_hours', last.staff_hours if last else '') }}" class="{{ 'autofilled' if last }}"></div>
+  </div>
+  {% if last %}<p class="hint">{{ t('Copied from your last report – change only if today was different.') }}</p>{% endif %}
+  {% set issues = ['absences', 'lateness', 'complaints', 'compliments', 'equipment_issues', 'stock_issues', 'gm_items'] %}
+  {% set ns = namespace(any=false) %}{% for k in issues %}{% if row and row[k] %}{% set ns.any = true %}{% endif %}{% endfor %}
+  <details class="more" {{ 'open' if ns.any }} id="ops-more">
+    <summary>{{ t('Anything to report today? (optional)') }}</summary>
+    {% for k, label in [('absences', 'Absences'), ('lateness', 'Lateness'), ('complaints', 'Complaints'), ('compliments', 'Compliments'),
+                        ('equipment_issues', 'Equipment or supply issues'), ('stock_issues', 'Stock or wastage problems'), ('gm_items', 'Items needing the GM')] %}
+    <label for="{{ k }}">{{ t(label) }}</label><textarea id="{{ k }}" name="{{ k }}" rows="2" placeholder="–">{{ v(k) }}</textarea>
+    {% endfor %}
+    <p class="hint">Please do not enter customers' personal details (PDPA). / 请勿填写顾客个人资料。</p>
+  </details>
+  <button class="big-submit" {{ 'disabled' if locked }}>{{ t('Submit') }}</button>
+</form>
+{% endblock %}

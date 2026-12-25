@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% block title %}{{ t('Roster') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Roster') }} · {{ shop.name }}</h1>
+<form class="toolbar" method="get">
+  {% if shops|length > 1 %}<div><label>{{ t('Shop') }}</label><select name="shop" onchange="this.form.submit()">{% for s in shops %}<option value="{{ s.id }}" {{ 'selected' if s.id == shop.id }}>{{ s.name }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="shop" value="{{ shop.id }}">{% endif %}
+  <div><label>{{ t('Week of') }}</label><input type="date" name="week" value="{{ week }}" onchange="this.form.submit()"></div>
+  <a class="btn secondary" href="?shop={{ shop.id }}&week={{ prev }}">← {{ t('Previous') }}</a>
+  <a class="btn secondary" href="?shop={{ shop.id }}&week={{ next }}">{{ t('Next') }} →</a>
+</form>
+
+<div class="grid" id="today-stats">
+  <div class="stat"><div class="k">{{ t('Shifts today') }}</div><div class="v">{{ todays|length }}</div></div>
+  <div class="stat"><div class="k">{{ t('Checked in') }}</div><div class="v up">{{ counts.on_time + counts.done }}</div></div>
+  <div class="stat"><div class="k">{{ t('Late') }}</div><div class="v" style="color:var(--amber)">{{ counts.late }}</div></div>
+  <div class="stat"><div class="k">{{ t('No-show') }}</div><div class="v down">{{ counts.no_show }}</div></div>
+</div>
+
+<div class="table-wrap" style="margin-top:14px"><table id="roster">
+<tr><th>{{ t('Staff') }}</th>{% for d in days %}<th class="{{ 'today' if d.isoformat() == today }}">{{ d.strftime('%a %d %b') }}</th>{% endfor %}</tr>
+{% for p in people %}<tr><td><b>{{ p.name }}</b><div class="hint">{{ p.position or '' }}{% if not p.badge %} · <span class="down">{{ t('no machine ID') }}</span>{% endif %}</div></td>
+{% for d in days %}<td class="{{ 'today' if d.isoformat() == today }}">
+  {% for s in grid.get((p.id, d.isoformat()), []) %}<div class="shift {{ SCLASS[s.status] }}" title="{{ STATUS[s.status] }}">
+    <b>{{ s.start }}–{{ s.end }}</b><span>{{ t(STATUS[s.status]) }}{% if s.checkin_at %} {{ s.checkin_at[11:16] }}{% endif %}{% if s.checkout_at %}–{{ s.checkout_at[11:16] }}{% endif %}</span>
+    {% if s.status == 'scheduled' %}<form method="post" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ s.id }}"><button class="link small" name="action" value="off">{{ t('off') }}</button> <button class="link small" name="action" value="delete">✕</button></form>{% endif %}
+  </div>{% endfor %}
+</td>{% endfor %}</tr>{% else %}<tr><td colspan="8" class="muted">{{ t('No active staff for this shop – add them on the Staff page.') }}</td></tr>{% endfor %}
+</table></div>
+
+<div class="grid2">
+<form method="post" class="card" id="add-shift">
+  <h2 style="margin-top:0">{{ t('Add shifts') }}</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+  <label>{{ t('Staff') }}</label><select name="staff_id" required>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+  <div class="row"><div><label>{{ t('Start') }}</label><input type="time" name="start" value="10:00" required></div><div><label>{{ t('End') }}</label><input type="time" name="end" value="19:00" required></div></div>
+  <label>{{ t('Days') }}</label>
+  <div class="days">{% for d in days %}<label class="inline-check"><input type="checkbox" name="day" value="{{ d }}" {{ 'checked' if d.weekday() < 5 }}> {{ d.strftime('%a %d') }}</label>{% endfor %}</div>
+  <button class="big-submit">{{ t('Add shifts') }}</button>
+  <button class="secondary" style="width:100%;margin-top:8px" name="action" value="copy" formnovalidate>{{ t("Copy last week's roster") }}</button>
+</form>
+
+<div class="card" id="machine">
+  <h2 style="margin-top:0">{{ t('Check-in machine') }}</h2>
+  <p class="hint">{{ t('Each check-in updates the shift automatically: on time, Late after the grace period, No-show (with an alert) if nobody checks in within an hour.') }}</p>
+  <form method="post" enctype="multipart/form-data" id="import-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="import">
+    <label for="ci-file">{{ t('Upload the attendance export (Excel / CSV)') }}</label>
+    <input id="ci-file" type="file" name="file" accept=".csv,.txt,.xlsx" required>
+    <button style="margin-top:8px">{{ t('Import check-ins') }}</button>
+  </form>
+  {% if token %}<details class="more"><summary>{{ t('Link the machine directly (GM only)') }}</summary>
+    <p class="small">{{ t('Set the machine or its cloud service to send each check-in to:') }}</p>
+    <pre class="mail">POST {{ request.url_root }}api/checkin
+X-AANDJ-Token: {{ token }}
+{"badge": "1007", "time": "2026-11-22 09:03:00", "device": "{{ shop.code }}-door"}</pre></details>{% endif %}
+  <h2>{{ t('Latest check-ins') }}</h2>
+  <table id="recent">{% for r in recent %}<tr><td>{{ r.ts[5:16] }}</td><td>{{ r.staff_name or (t('Unknown ID') ~ ' ' ~ r.badge) }}</td><td class="hint">{{ r.source }}</td></tr>{% else %}<tr><td class="muted">{{ t('None yet') }}</td></tr>{% endfor %}</table>
+</div>
+</div>
+<style>
+#roster td, #roster th { min-width: 110px; } #roster .today { background: #fff7f3; }
+.shift { border-radius: 10px; padding: 6px 8px; margin-bottom: 4px; font-size: 13px; display: flex; flex-direction: column; }
+.shift span { font-size: 12px; } .shift .link { font-size: 11px; }
+.days { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+</style>
+{% endblock %}

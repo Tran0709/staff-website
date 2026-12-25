@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{ 'zh' if lang == 'zh' else 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AANDJ Reporting{% endblock %} · AANDJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'app' if u else 'public' }} {% block body_class %}{% endblock %}">
+{% if u %}
+<aside class="side">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="top">
+    <a class="brand" href="{{ url_for('home') }}"><span class="logo">A</span>AANDJ <span class="sub">Shop Reporting</span></a>
+  </header>
+  <nav class="nav">
+    {% set navs = nav_items() %}
+    {% for ep, label, badge in navs.main %}<a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep }}">{{ t(label) }}{% if badge %} <span class="count">{{ badge }}</span>{% endif %}</a>{% endfor %}
+    {% if navs.more %}
+    <details class="nav-more {{ 'on' if request.endpoint in navs.more|map(attribute=0)|list }}" {{ 'open' if request.endpoint in navs.more|map(attribute=0)|list }}>
+      <summary>{{ t('More') }} ▾</summary>
+      <div class="nav-menu">{% for ep, label, badge in navs.more %}<a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep }}">{{ t(label) }}{% if badge %} <span class="count">{{ badge }}</span>{% endif %}</a>{% endfor %}</div>
+    </details>
+    {% endif %}
+  </nav>
+  <div class="who">
+    <span class="av">{{ u.name[:1]|upper }}</span>
+    <div class="who-text"><b>{{ u.name }}</b><span>{{ ROLES[u.role] }}</span></div>
+    <a href="{{ url_for('lang', code='en' if lang == 'zh' else 'zh') }}" class="pill">{{ 'EN' if lang == 'zh' else '中文' }}</a>
+    <form method="post" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="link">{{ t('Log out') }}</button></form>
+  </div>
+</aside>
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

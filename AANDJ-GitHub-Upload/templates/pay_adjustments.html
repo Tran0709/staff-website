@@ -1,0 +1,89 @@
+{% extends "base.html" %}{% block title %}{{ t('Pay adjustments') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Pay adjustments') }} · {{ shop.name }}</h1>
+<p class="hint">{{ t('Bonuses and deductions (late, mistakes ...) with the reason. Managers record them; Finance or the GM approves. Approved ones are added to that month\'s payroll.') }}</p>
+
+{% if pending %}<div class="card" id="pending-shops" style="padding:12px 16px">{{ t('Waiting for approval') }}:
+  {% for p in pending %}<a class="pill" href="?shop={{ p.id }}&month={{ month }}">{{ p.name }} · {{ p.n }}</a> {% endfor %}</div>{% endif %}
+
+<form class="toolbar" method="get">
+  {% if shops|length > 1 %}<div><label>{{ t('Shop') }}</label><select name="shop" onchange="this.form.submit()">{% for s in shops %}<option value="{{ s.id }}" {{ 'selected' if s.id == shop.id }}>{{ s.name }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="shop" value="{{ shop.id }}">{% endif %}
+  <div><label>{{ t('Month') }}</label><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></div>
+</form>
+
+<div class="grid2">
+<form method="post" class="card" id="adj-form">
+  <h2 style="margin-top:0">{{ t('Record a bonus or deduction') }}</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+  <label>{{ t('Staff') }}</label>
+  <select name="staff_id" required>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if pre == p.id }}>{{ p.name }}{% if p.position %} – {{ p.position }}{% endif %}</option>{% endfor %}</select>
+  <div class="kind-pick">
+    <label class="k-ded"><input type="radio" name="kind" value="deduction" checked> − {{ t('Deduction') }}</label>
+    <label class="k-bon"><input type="radio" name="kind" value="bonus"> + {{ t('Bonus') }}</label>
+  </div>
+  <div class="row">
+    <div><label>{{ t('Type') }}</label>
+      <select name="reason_type" id="rtype">{% for k, opts in TYPES.items() %}{% for o in opts %}<option value="{{ o }}" data-kind="{{ k }}">{{ t(o) }}</option>{% endfor %}{% endfor %}</select></div>
+    <div><label>{{ t('Date') }}</label><input type="date" name="date" value="{{ today }}" required></div>
+    <div><label>{{ t('Amount') }} ($)</label><input name="amount" inputmode="decimal" placeholder="0.00" required></div>
+  </div>
+  <label>{{ t('Reason') }}</label>
+  <textarea name="reason" rows="3" required placeholder="{{ t('e.g. Arrived 10:40, shift starts 10:00 – 3rd time this month') }}"></textarea>
+  <button class="big-submit">{{ t('Save') }}</button>
+  {% if not approver %}<p class="hint" style="margin-bottom:0">{{ t('Finance or the GM will approve it before it counts in payroll.') }}</p>{% endif %}
+</form>
+
+<div class="card" id="summary">
+  <h2 style="margin-top:0">{{ t('This month per person') }}</h2>
+  <table>
+    <tr><th>{{ t('Staff') }}</th><th class="n">{{ t('Monthly pay') }}</th><th class="n">+ {{ t('Bonus') }}</th><th class="n">− {{ t('Deduction') }}</th><th class="n">{{ t('Pay after') }}</th></tr>
+    {% for s in summary %}<tr><td>{{ s.name }}</td><td class="n">{{ s.base|money(2) }}</td>
+      <td class="n up">{{ s.bonus|money(2) if s.bonus else '–' }}</td><td class="n down">{{ s.deduction|money(2) if s.deduction else '–' }}</td>
+      <td class="n"><b>{{ (s.base + s.net)|money(2) }}</b></td></tr>{% endfor %}
+  </table>
+  <p class="hint">{{ t('Approved items only, before CPF. Posted with payroll on the Month-end page.') }}</p>
+</div>
+</div>
+
+<h2>{{ t('Records') }} · {{ month }}</h2>
+<div class="table-wrap"><table id="adj-list">
+<tr><th>{{ t('Date') }}</th><th>{{ t('Staff') }}</th><th>{{ t('Type') }}</th><th class="n">{{ t('Amount') }}</th><th>{{ t('Reason') }}</th><th>{{ t('Recorded by') }}</th><th>{{ t('Status') }}</th><th></th></tr>
+{% for r in rows %}<tr>
+  <td>{{ r.date }}</td><td>{{ r.staff_name }}</td>
+  <td><span class="badge {{ 'green' if r.kind == 'bonus' else 'red' }}">{{ t('Bonus') if r.kind == 'bonus' else t('Deduction') }}</span> {{ t(r.reason_type) }}</td>
+  <td class="n {{ 'up' if r.kind == 'bonus' else 'down' }}">{{ '+' if r.kind == 'bonus' else '−' }}{{ r.amount|money(2) }}</td>
+  <td style="max-width:320px">{{ r.reason }}{% if r.decision_note %}<div class="hint">{{ t('Note') }}: {{ r.decision_note }}</div>{% endif %}</td>
+  <td class="hint">{{ r.created_name }}<br>{{ r.created_at[:16]|replace('T', ' ') }}</td>
+  <td><span class="badge {{ {'approved': 'green', 'pending': 'amber', 'rejected': 'grey'}[r.status] }}">{{ t(r.status|capitalize) }}</span>
+      {% if r.decided_name and r.status != 'pending' %}<div class="hint">{{ r.decided_name }}</div>{% endif %}</td>
+  <td>
+    {% if approver and r.status == 'pending' %}<form method="post" class="inline adj-decide"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}">
+      <input name="note" placeholder="{{ t('note (optional)') }}" style="width:130px;padding:4px 8px;font-size:13px">
+      <button class="small-btn" name="action" value="approve">{{ t('Approve') }}</button>
+      <button class="link small down" name="action" value="reject">{{ t('Reject') }}</button></form>{% endif %}
+    {% if approver or (r.created_by == g.user.id and r.status == 'pending') %}<form method="post" class="inline" onsubmit="return confirm('{{ t('Remove this record?') }}')"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="link small" name="action" value="delete">✕</button></form>{% endif %}
+  </td></tr>
+{% else %}<tr><td colspan="8" class="muted">{{ t('Nothing recorded this month.') }}</td></tr>{% endfor %}
+</table></div>
+<style>
+.kind-pick { display: flex; gap: 10px; margin: 12px 0 4px; } .kind-pick label { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0;
+  border: 1.5px solid #e5e2dc; border-radius: 12px; padding: 10px 12px; cursor: pointer; font-weight: 600; }
+.kind-pick label:has(input:checked).k-ded { border-color: #d6453d; background: #fdeeed; color: #b3261e; }
+.kind-pick label:has(input:checked).k-bon { border-color: #1f9d6b; background: #e8f6ef; color: #0f7a55; }
+.kind-pick label input { width: auto; margin: 0; flex: none; } .kind-pick label { flex-direction: row; justify-content: flex-start; white-space: nowrap; }
+#adj-list td:first-child { white-space: nowrap; } #summary td:first-child { white-space: nowrap; } #summary table { width: 100%; } #summary th, #summary td { padding-left: 6px; padding-right: 6px; }
+.small-btn { padding: 5px 10px; font-size: 13px; } .adj-decide { display: inline-flex; gap: 6px; align-items: center; }
+</style>
+<script>
+(function () {
+  var sel = document.getElementById('rtype');
+  function sync() {
+    var k = document.querySelector('input[name=kind]:checked').value, first = null;
+    for (var o of sel.options) { var on = o.dataset.kind === k; o.hidden = !on; o.disabled = !on; if (on && !first) first = o; }
+    if (sel.selectedOptions[0].disabled) sel.value = first.value;
+  }
+  document.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', sync); });
+  sync();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}My e-card{% endblock %}
+{% block body %}
+<div class="ec-page">
+  <article class="ec {{ '' if card.active else 'off' }}" id="ecard">
+    <div class="ec-top"><b>{{ card.shop_name }}</b><span class="ec-status">{{ 'Active / 有效' if card.active else 'Cancelled / 已取消' }}</span></div>
+    <div class="ec-kind">Neighbour Staff E-card / 邻里员工电子卡</div>
+    <div class="ec-name">{{ card.name }}</div>
+    <div class="ec-work">{{ card.workplace }}</div>
+    <div class="ec-foot"><div><span>Card no. / 卡号</span><b>{{ card.card_no }}</b></div><div><span>Since / 注册日期</span><b>{{ card.created_at[:10] }}</b></div></div>
+  </article>
+  <p class="ec-clock">Checked / 核对时间 <b>{{ now.strftime('%d %b %Y, %H:%M:%S') }}</b></p>
+  {% if card.active %}<p class="ec-tip">Show this screen at {{ card.shop_name }}. Save the page to your phone's home screen or bookmarks, and keep the link to yourself.<br>到店出示此页面。请将本页加入书签，勿转发链接。</p>
+  {% else %}<p class="ec-tip">This card is no longer accepted. Please ask the shop. / 此卡已失效，请向店员查询。</p>{% endif %}
+</div>
+<style>
+.ec-page { min-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+.ec { width: 100%; max-width: 420px; box-sizing: border-box; padding: 24px; border-radius: 24px; color: #fff; background: linear-gradient(140deg, #ff4d6d, #ff8a3d); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ec.off { background: #59606f; }
+.ec-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 18px; }
+.ec-status { background: #fff; color: #0b6b48; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 99px; white-space: nowrap; }
+.ec.off .ec-status { color: #a4201a; }
+.ec-kind { font-size: 14px; margin: 6px 0 44px; }
+.ec-name { font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; } .ec-work { font-size: 17px; margin-top: 4px; overflow-wrap: anywhere; }
+.ec-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; } .ec-foot span { display: block; font-size: 12px; } .ec-foot b { font-size: 18px; }
+.ec-clock { color: #fff; margin: 22px 0 0; } .ec-tip { color: rgba(255,255,255,.85); max-width: 420px; text-align: center; font-size: 14px; line-height: 1.5; }
+</style>
+<script>
+// Re-check the card with the shop's system each minute and whenever the phone comes back to this page.
+const again = () => { if (document.visibilityState === 'visible' && navigator.onLine) location.reload(); };
+setInterval(again, 60000);
+document.addEventListener('visibilitychange', again);
+</script>
+{% endblock %}

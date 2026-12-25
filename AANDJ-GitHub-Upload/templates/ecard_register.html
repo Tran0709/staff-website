@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Neighbour Staff E-card{% endblock %}
+{% block body %}
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+<div class="auth">
+<div class="auth-hero"><div class="brand"><span class="logo">A</span>{{ shop.name }}</div>
+  <div class="eyebrow">NEIGHBOUR STAFF E-CARD</div><h1>Work nearby? Get your e-card.</h1></div>
+<div class="login card glass" style="max-width:480px">
+  <h1>Register / 注册</h1>
+  <p class="hint">For people who work near {{ shop.name }}. Your card appears straight away. / 供附近上班人士注册，即时发卡。</p>
+  {% if mine %}<a class="mine" href="{{ url_for('ecard_view', token=mine) }}">Open my e-card / 打开我的电子卡 →</a>{% endif %}
+  {% set f = request.form %}
+  <form method="post" id="ecard-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label for="name">Full name / 姓名</label>
+    <input id="name" name="name" required maxlength="60" value="{{ f.get('name', '') }}" autocomplete="name">
+    <label for="workplace">Workplace / 工作单位</label>
+    <input id="workplace" name="workplace" required maxlength="80" value="{{ f.get('workplace', '') }}" autocomplete="organization" placeholder="Shop or company name / 店铺或公司名称">
+    <label for="mobile">Mobile number / 手机号码</label>
+    <input id="mobile" name="mobile" type="tel" inputmode="tel" required maxlength="20" value="{{ f.get('mobile', '') }}" autocomplete="tel">
+    <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    <label class="agree" for="consent"><input id="consent" type="checkbox" name="consent" value="1" required>
+      <span>I agree that {{ shop.name }} may keep these details to issue and check my e-card. I can ask the shop to delete them. / 我同意店方保存以上资料，用于发卡和核对；我可随时要求删除。</span></label>
+    <button class="big-submit">Get my e-card / 领取电子卡</button>
+  </form>
+</div>
+</div>
+<style>
+.hp { position: absolute; left: -9999px; }
+.glass .agree { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0; font-weight: 400; line-height: 1.45; cursor: pointer; }
+.glass .agree input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #fff; }
+.glass .mine { display: block; padding: 12px 16px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,.4); border-radius: 14px; text-decoration: none; }
+</style>
+{% endblock %}

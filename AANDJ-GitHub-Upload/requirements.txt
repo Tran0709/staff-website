@@ -1,0 +1,14 @@
+Flask>=3.0
+waitress>=3.0
+# reading uploads for auto-fill
+PyMuPDF>=1.23
+openpyxl>=3.1
+Pillow>=10.0
+# Windows' built-in OCR for photos (other systems: photos upload fine but aren't read)
+winrt-runtime; sys_platform == "win32"
+winrt-Windows.Media.Ocr; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging; sys_platform == "win32"
+winrt-Windows.Storage.Streams; sys_platform == "win32"
+winrt-Windows.Globalization; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
+winrt-Windows.Foundation.Collections; sys_platform == "win32"

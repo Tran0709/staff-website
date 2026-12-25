@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% block title %}{{ t('Costs') }}{% endblock %}
+{% block body %}
+<h1>{{ t('Costs') }} · {{ shop.name }}</h1>
+<form class="toolbar">
+  {% if shops|length > 1 %}<div><label>{{ t('Shop') }}</label><select name="shop" onchange="this.form.submit()">
+    {% for s in shops %}<option value="{{ s.id }}" {{ 'selected' if s.id == shop.id }}>{{ s.name }}</option>{% endfor %}</select></div>{% endif %}
+  <div><label>{{ t('Month') }}</label><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></div>
+</form>
+<div class="quick">
+  <a href="{{ url_for('input_expense', shop=shop.id) }}" id="cost-add"><span class="ico" aria-hidden="true">＋</span>{{ t('Add expense') }}</a>
+  <a href="{{ url_for('bulk_expenses', shop=shop.id) }}" class="alt"><span class="ico" aria-hidden="true">🧾</span>{{ t('Upload receipts') }}</a>
+  {% if can('report') %}<a href="{{ url_for('monthly_report', shop=shop.id, month=month) }}" class="alt" id="costs-report"><span class="ico" aria-hidden="true">📊</span>{{ t('Monthly report') }}</a>{% endif %}
+</div>
+
+{% set over = total_budget and total > total_budget %}
+<div class="grid">
+  <div class="stat"><div class="k">{{ t('Spent this month') }}</div><div class="v" id="cost-total">{{ total|money }}</div>
+    <div class="d muted">{{ t('of budget') }} {{ total_budget|money }}</div></div>
+  <div class="stat"><div class="k">{{ t('Budget left') }}</div><div class="v {{ 'down' if over }}">{{ ((total_budget or 0) - total)|money }}</div>
+    <div class="d {{ 'down' if over else 'muted' }}">{{ (total / total_budget * 100 if total_budget else none)|pct(0) }} {{ t('used') }}</div></div>
+  <div class="stat"><div class="k">{{ t('Costs as % of sales') }}</div><div class="v">{{ (total / sales * 100 if sales else none)|pct(0) }}</div>
+    <div class="d muted">{{ t('Net sales') }} {{ sales|money }}</div></div>
+  <div class="stat"><div class="k">{{ t('Bills to pay') }}</div><div class="v {{ 'down' if payables }}">{{ payable_total|money }}</div>
+    <div class="d muted">{{ payables|length }} {{ t('items') }}</div></div>
+</div>
+
+<h2>{{ t('Spending by category') }}</h2>
+<div class="table-wrap"><table id="cost-lines">
+<tr><th>{{ t('Category') }}</th><th class="n">{{ t('Spent') }}</th><th class="n">{{ t('Budget') }}</th><th class="n">{{ t('Left') }}</th><th>{{ t('Used') }}</th><th class="n">{{ t('% of sales') }}</th><th></th></tr>
+{% for l in lines %}{% if l.spent or l.budget %}
+<tr><td>{{ l.cat }}</td><td class="n">{{ l.spent|money }}</td><td class="n">{{ l.budget|money }}</td>
+<td class="n {{ 'down' if l.left is not none and l.left < 0 }}">{{ l.left|money }}</td>
+<td style="min-width:120px">{% if l.used is not none %}<div class="meter"><span class="{{ 'red' if l.used > 100 else ('amber' if l.used > 85 else 'green') }}" style="width:{{ [l.used, 100]|min }}%"></span></div>
+  <span class="small {{ 'down' if l.used > 100 }}">{{ l.used|pct(0) }}</span>{% endif %}</td>
+<td class="n">{{ l.of_sales|pct(1) }}</td>
+<td><a class="small" href="{{ url_for('expenses', shop=shop.id, month=month, category=l.cat) }}">{{ t('View') }}</a></td></tr>
+{% endif %}{% endfor %}
+</table></div>
+<p class="hint">{{ t('Green = under 85% of budget · Amber = 85–100% · Red = over budget (the GM also gets an alert).') }}</p>
+
+<h2>{{ t('Bills to pay') }} {% if payables %}<span class="badge amber">{{ payables|length }}</span>{% endif %}</h2>
+{% if payables %}
+{% set modes = ['Bank transfer', 'PayNow', 'GIRO', 'Cash', 'Card', 'Company card'] %}
+<div class="table-wrap"><table id="payables">
+<tr><th>{{ t('Supplier') }}</th><th class="n">{{ t('Bills') }}</th><th class="n">{{ t('Amount') }}</th><th>{{ t('Oldest') }}</th><th>{{ t('Pay') }}</th></tr>
+{% for g in suppliers %}
+<tr class="pay-group"><td><b>{{ g.supplier }}</b>
+  <details class="pay-items"><summary class="small">{{ t('Show bills') }}</summary>
+  {% for e in g['items'] %}<div class="pay-item"><span>{{ e.date }}</span><span>{{ e.category }}</span><b>{{ e.amount|money(2) }}</b>
+    {% if e.status == 'pending' %}<span class="badge pending">{{ t('pending') }}</span>{% endif %}
+    <form method="post" action="{{ url_for('mark_paid') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ e.id }}">
+      <button class="link small">{{ t('Mark paid') }}</button></form></div>{% endfor %}
+  </details></td>
+<td class="n">{{ g['items']|length }}</td><td class="n"><b>{{ g.total|money(2) }}</b></td><td class="small">{{ g.oldest }}</td>
+<td><form method="post" action="{{ url_for('mark_paid') }}" class="pay-all">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">{% for e in g['items'] %}<input type="hidden" name="id" value="{{ e.id }}">{% endfor %}
+  <select name="payment_mode">{% for m in modes %}<option value="{{ m }}" {{ 'selected' if m == g['items'][0].payment_mode }}>{{ m }}</option>{% endfor %}</select>
+  <button class="small">{{ t('Pay all') if g['items']|length > 1 else t('Mark paid') }}</button></form></td></tr>
+{% endfor %}
+</table></div>
+{% else %}<div class="card muted">{{ t('No unpaid bills.') }}</div>{% endif %}
+
+{% if pending %}
+<h2>{{ t('Waiting for approval') }}</h2>
+<div class="table-wrap"><table>
+<tr><th>{{ t('Date') }}</th><th>{{ t('Supplier') }}</th><th class="n">{{ t('Amount') }}</th><th>{{ t('Needs') }}</th></tr>
+{% for e in pending %}<tr><td>{{ e.date }}</td><td>{{ e.supplier }}</td><td class="n">{{ e.amount|money(2) }}</td>
+<td>{{ 'GM' if e.approver_level == 'gm' else 'Finance' }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>{{ t('Latest expenses this month') }}</h2>
+<div class="table-wrap"><table>
+<tr><th>{{ t('Date') }}</th><th>{{ t('Supplier') }}</th><th>{{ t('Category') }}</th><th class="n">{{ t('Amount') }}</th><th>{{ t('Status') }}</th><th></th></tr>
+{% for e in recent %}<tr><td>{{ e.date }}</td><td>{{ e.supplier }}</td><td>{{ e.category }}</td><td class="n">{{ e.amount|money(2) }}</td>
+<td><span class="badge {{ e.status }}">{{ e.status }}</span> <span class="small muted">{{ e.paid_status }}</span></td>
+<td>{% if e.receipt %}<a href="{{ url_for('uploads', name=e.receipt) }}" target="_blank">📎</a>{% endif %}
+  <a class="small" href="{{ url_for('input_expense', eid=e.id) }}">{{ t('Edit') }}</a></td></tr>{% endfor %}
+</table></div>
+<p><a href="{{ url_for('expenses', shop=shop.id, month=month) }}">{{ t('All expenses') }} →</a></p>
+{% endblock %}
